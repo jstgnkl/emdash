@@ -19,6 +19,7 @@ import {
 } from "@emdash-cms/blocks/server";
 import { isJsonPostRouteContract } from "@emdash-cms/plugin-types";
 import { Kysely, type Dialect } from "kysely";
+import { devServer } from "virtual:emdash/build";
 import virtualConfig from "virtual:emdash/config";
 import { z } from "zod";
 
@@ -46,6 +47,7 @@ import {
 	listsMatch,
 	type ListPreconditions,
 } from "./api/list-preconditions.js";
+import { getBasePath } from "./api/public-url.js";
 import { encodeRev, validateRev } from "./api/rev.js";
 import { resolveSiteTitle } from "./api/site-title.js";
 import { getSiteBaseUrl, resolveSiteOrigin } from "./api/site-url.js";
@@ -97,6 +99,7 @@ import { repairLocaleCasing } from "./i18n/repair-locale-casing.js";
 import { warnAboutUnconfiguredTaxonomyLocales } from "./i18n/taxonomy-locale-diagnostic.js";
 import { safeJsonSchemaToZod } from "./mcp/json-schema.js";
 import { pluginToolName } from "./mcp/plugin-tool-name.js";
+import { normalizeFocalPoint } from "./media/focal-point.js";
 import { mediaCacheTag } from "./media/image-endpoint.js";
 import { normalizeMediaValue } from "./media/normalize.js";
 import { linkPortableTextFileUrls } from "./media/portable-text-file-refs.js";
@@ -1094,13 +1097,19 @@ export class EmDashRuntime {
 		currentTime: Date = this.runtimeDeps.now?.() ?? new Date(),
 	): Promise<ScheduledSweepResult> {
 		const recordWrite = await assertSiteWriteAllowed(this.db);
+		const invalidate = this.pluginContentCacheInvalidator;
 		const result = await sweepScheduledContent(this.db, {
 			publish: (collection, id, options) =>
 				this.handleContentPublish(collection, id, {
 					...options,
 					origin: { source: "scheduler" },
 				}),
-			onPublished,
+			onPublished:
+				onPublished ??
+				(invalidate
+					? (refs) =>
+							invalidate([...new Set(refs.flatMap(({ collection, id }) => [collection, id]))])
+					: undefined),
 			currentTime,
 			upcomingUntil,
 		});
@@ -2818,11 +2827,12 @@ export class EmDashRuntime {
 		// configuredPlugins list (for route dispatch).
 		const bypassedPluginsList: ResolvedPlugin[] = [];
 
-		// In dev mode, register a built-in console email provider.
+		// Under `astro dev`, register a built-in console email provider.
 		// It participates in exclusive hook resolution like any other plugin —
 		// auto-selected when it's the sole provider, overridden when a real one is configured.
-		// Gated by import.meta.env.DEV to prevent silent email loss in production.
-		if (import.meta.env.DEV) {
+		// Built output never registers it, whatever NODE_ENV the build had, so
+		// email is not silently dropped in a deployment.
+		if (import.meta.env.DEV && devServer) {
 			try {
 				const devConsolePlugin = definePlugin({
 					id: DEV_CONSOLE_EMAIL_PLUGIN_ID,
@@ -4221,6 +4231,7 @@ export class EmDashRuntime {
 			taxonomies: manifestTaxonomies,
 			authMode: authModeValue,
 			i18n,
+			basePath: getBasePath(),
 			contentLocale: {
 				defaultLocale: i18nConfig?.defaultLocale ?? "en",
 				implicit: i18nConfig === null,
@@ -7905,7 +7916,21 @@ async function normalizePrimaryImageValue(
 	getProvider: (id: string) => MediaProvider | undefined,
 ): Promise<ImageValue | null> {
 	if (isRecord(value) && !value.id && typeof value.src === "string" && !value.provider) {
-		return normalizeMediaValue(value.src, getProvider);
+		const normalized = await normalizeMediaValue(value.src, getProvider);
+		if (!normalized) return null;
+		const focalPoint =
+			normalizeFocalPoint(value.focalX, value.focalY) ??
+			normalizeFocalPoint(normalized.focalX, normalized.focalY);
+		return normalizeMediaValue(
+			{
+				...value,
+				...focalPoint,
+				provider: normalized.provider,
+				id: normalized.id,
+				src: normalized.src,
+			},
+			getProvider,
+		);
 	}
 	return normalizeMediaValue(value, getProvider);
 }

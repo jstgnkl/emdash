@@ -909,6 +909,7 @@ function ContentListPage() {
 			onDuplicate={(id) => duplicateMutation.mutate(id)}
 			canDuplicate={(item) => !currentUser || canDuplicateEntry(currentUser, item)}
 			i18n={i18n}
+			basePath={manifest.basePath}
 			activeLocale={activeLocale}
 			onLocaleChange={handleLocaleChange}
 			urlPattern={collectionConfig.urlPattern}
@@ -2198,7 +2199,7 @@ function ContentEditPage() {
 			keepReplacedRevision?: boolean;
 		}) => {
 			const { referenceRows, keepReplacedRevision, ...changes } = payload;
-			void serializeEditorSave(() =>
+			const saved = serializeEditorSave(() =>
 				autosaveMutation.mutateAsync({
 					targetId: id,
 					targetLocale: rawItem?.locale ?? activeLocale,
@@ -2206,7 +2207,9 @@ function ContentEditPage() {
 					referenceRows,
 					keepReplacedRevision,
 				}),
-			).catch(() => undefined);
+			);
+			void saved.catch(() => undefined);
+			return saved;
 		},
 		[activeLocale, autosaveMutation.mutateAsync, id, rawItem?.locale, serializeEditorSave],
 	);
