@@ -2345,24 +2345,23 @@ function ContentEditPage() {
 			if (publishRequestRef.current) return publishRequestRef.current;
 
 			const request = (async () => {
-				// Only a room publishes without a payload: it saves the edits, and the route publishes
-				// that save.
-				if (!payload) {
+				if (roomRef.current) {
 					await prepareRoomOperation({ draft: true }).catch(failWithToast(t`Failed to publish`));
 					await publishMutation.mutateAsync({ revision: undefined, savedReferences: false });
 					return;
 				}
-				const savedItem = await serializeEditorSave(() =>
-					updateMutation.mutateAsync({
+				const savedItem = await serializeEditorSave(async () => {
+					if (!payload) return;
+					return updateMutation.mutateAsync({
 						targetId: id,
 						targetLocale: rawItem?.locale ?? activeLocale,
 						source: "editor",
 						changes: payload,
-					}),
-				);
+					});
+				});
 				await publishMutation.mutateAsync({
-					revision: savedItem._rev,
-					savedReferences: Boolean(payload.references),
+					revision: savedItem?._rev ?? revisionTokensRef.current.get(id),
+					savedReferences: Boolean(payload?.references),
 				});
 			})();
 			publishRequestRef.current = request;
@@ -4173,7 +4172,7 @@ function ErrorScreen({ error }: { error: string }) {
 	const { t } = useLingui();
 	return (
 		<div className="flex items-center justify-center min-h-screen">
-			<div className="text-center">
+			<div className="flex flex-col items-center text-center">
 				<h1 className="text-2xl font-semibold leading-tight text-kumo-danger">{t`Error`}</h1>
 				<p className="mt-2 text-sm text-kumo-subtle">{error}</p>
 				<Button onClick={() => window.location.reload()} className="mt-4">
