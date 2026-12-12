@@ -779,7 +779,7 @@ msgstr "{label} · versi {versionNumber}"
 
 #: packages/admin/src/components/BlockKitMediaPickerField.tsx:155
 msgid "{label} (dark mode)"
-msgstr ""
+msgstr "{label} (mode gelap)"
 
 #: packages/admin/src/components/BlockListField.tsx:1128
 #: packages/admin/src/components/BlockListField.tsx:1171
@@ -1092,7 +1092,7 @@ msgstr "{sent, plural, other {Disureli # pengguna}}"
 #. js-lingui-explicit-id
 #: packages/admin/src/locales/server.ts:13
 msgid "adminShell.pageTitle"
-msgstr ""
+msgstr "Admin {siteName}"
 
 #: packages/admin/src/locales/emails.ts:71
 msgid "{siteName} has moved to {siteHost}"
@@ -9460,7 +9460,7 @@ msgstr "Memuat {pluralLower}…"
 #. js-lingui-explicit-id
 #: packages/admin/src/locales/server.ts:14
 msgid "adminShell.loading"
-msgstr ""
+msgstr "Memuat {siteName}..."
 
 #: packages/admin/src/components/settings/transfer/ApprovalsSection.tsx:59
 msgid "Loading approval requests…"
@@ -12788,7 +12788,7 @@ msgstr "Ganti"
 
 #: packages/admin/src/components/BlockKitMediaPickerField.tsx:270
 msgid "Replace {darkLabel}"
-msgstr ""
+msgstr "Ganti {darkLabel}"
 
 #: packages/admin/src/components/BlockKitMediaPickerField.tsx:105
 #: packages/admin/src/components/BlockKitMediaPickerField.tsx:273
@@ -13921,7 +13921,7 @@ msgstr "Pilih"
 
 #: packages/admin/src/components/BlockKitMediaPickerField.tsx:271
 msgid "Select {darkLabel}"
-msgstr ""
+msgstr "Pilih {darkLabel}"
 
 #: packages/admin/src/components/BlockKitMediaPickerField.tsx:274
 #: packages/admin/src/components/ContentEditor.tsx:5437
